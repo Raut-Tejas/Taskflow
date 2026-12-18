@@ -70,7 +70,7 @@ function Register() {
                 name="name"
                 type="text"
                 autoComplete="name"
-                placeholder="Alex Morgan"
+                placeholder="USERNAME"
                 value={form.name}
                 onChange={updateField}
                 minLength={2}
