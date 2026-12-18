@@ -11,6 +11,11 @@ function Dashboard() {
   const [search, setSearch] = useState('')
   const [showForm, setShowForm] = useState(false)
   const [form, setForm] = useState({ title: '', description: '', priority: 'medium', dueDate: '' })
+  const [editingTask, setEditingTask] = useState(null)
+  const [editForm, setEditForm] = useState(null)
+  const [editSaving, setEditSaving] = useState(false)
+  const [editError, setEditError] = useState('')
+  const [editSuccess, setEditSuccess] = useState('')
   const [loading, setLoading] = useState(true)
   const [submitting, setSubmitting] = useState(false)
   const [error, setError] = useState('')
@@ -117,6 +122,53 @@ function Dashboard() {
     }
   }
 
+  function openEdit(task) {
+    setEditingTask(task)
+    setEditForm({
+      title: task.title || '',
+      description: task.description || '',
+      status: task.status || 'pending',
+      priority: task.priority || 'medium',
+    })
+    setEditError('')
+    setEditSuccess('')
+  }
+
+  function closeEdit() {
+    if (editSaving) return
+    setEditingTask(null)
+    setEditForm(null)
+    setEditError('')
+  }
+
+  async function handleEditSubmit(event) {
+    event.preventDefault()
+    if (!editingTask || !editForm) return
+
+    setEditError('')
+    setEditSuccess('')
+    setEditSaving(true)
+
+    try {
+      await taskApi.update(editingTask._id, {
+        title: editForm.title.trim(),
+        description: editForm.description.trim(),
+        status: editForm.status,
+        priority: editForm.priority,
+      })
+
+      const { data } = await taskApi.list()
+      setTasks(data.tasks)
+      setEditingTask(null)
+      setEditForm(null)
+      setEditSuccess('Task changes saved successfully.')
+    } catch (requestError) {
+      setEditError(getApiErrorMessage(requestError, 'Could not save your changes. Please try again.'))
+    } finally {
+      setEditSaving(false)
+    }
+  }
+
   const pageTitle = activeFilter === 'all'
     ? 'All tasks'
     : activeFilter === 'in-progress'
@@ -155,6 +207,7 @@ function Dashboard() {
                 {!loading && <button onClick={retryLoadTasks}>Retry</button>}
               </div>
             )}
+            {editSuccess && <div className="dashboard-success" role="status">{editSuccess}</div>}
 
             {showForm && (
               <form className="task-form-card" onSubmit={handleCreate}>
@@ -235,7 +288,13 @@ function Dashboard() {
             ) : visibleTasks.length ? (
               <div className="task-list">
                 {visibleTasks.map((task) => (
-                  <TaskCard key={task._id} task={task} onToggle={handleToggle} onDelete={handleDelete} />
+                  <TaskCard
+                    key={task._id}
+                    task={task}
+                    onToggle={handleToggle}
+                    onEdit={openEdit}
+                    onDelete={handleDelete}
+                  />
                 ))}
               </div>
             ) : (
@@ -251,6 +310,95 @@ function Dashboard() {
           </div>
         </main>
       </div>
+      {editingTask && editForm && (
+        <div className="edit-modal-backdrop">
+          <section
+            className="edit-modal"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="edit-task-heading"
+          >
+            <div className="task-form-heading">
+              <div>
+                <span className="eyebrow">TASK DETAILS</span>
+                <h2 id="edit-task-heading">Edit task</h2>
+                <p>Update your task details below.</p>
+              </div>
+              <button
+                type="button"
+                className="icon-button"
+                onClick={closeEdit}
+                aria-label="Close edit form"
+                disabled={editSaving}
+              >
+                <X size={19} />
+              </button>
+            </div>
+            {editError && <div className="form-alert" role="alert">{editError}</div>}
+            <form className="edit-task-form" onSubmit={handleEditSubmit}>
+              <label htmlFor="edit-task-title">Title</label>
+              <input
+                id="edit-task-title"
+                className="task-title-input"
+                type="text"
+                value={editForm.title}
+                onChange={(event) => setEditForm((current) => ({ ...current, title: event.target.value }))}
+                minLength={2}
+                maxLength={100}
+                required
+                autoFocus
+              />
+              <label htmlFor="edit-task-description">Description</label>
+              <textarea
+                id="edit-task-description"
+                value={editForm.description}
+                onChange={(event) => setEditForm((current) => ({ ...current, description: event.target.value }))}
+                maxLength={500}
+                rows={3}
+              />
+              <div className="edit-field-row">
+                <div>
+                  <label htmlFor="edit-task-status">Status</label>
+                  <select
+                    id="edit-task-status"
+                    value={editForm.status}
+                    onChange={(event) => setEditForm((current) => ({ ...current, status: event.target.value }))}
+                  >
+                    <option value="pending">Pending</option>
+                    <option value="in-progress">In progress</option>
+                    <option value="completed">Completed</option>
+                  </select>
+                </div>
+                <div>
+                  <label htmlFor="edit-task-priority">Priority</label>
+                  <select
+                    id="edit-task-priority"
+                    value={editForm.priority}
+                    onChange={(event) => setEditForm((current) => ({ ...current, priority: event.target.value }))}
+                  >
+                    <option value="low">Low</option>
+                    <option value="medium">Medium</option>
+                    <option value="high">High</option>
+                  </select>
+                </div>
+              </div>
+              <div className="edit-modal-actions">
+                <button
+                  type="button"
+                  className="secondary-button"
+                  onClick={closeEdit}
+                  disabled={editSaving}
+                >
+                  Cancel
+                </button>
+                <button className="primary-button" type="submit" disabled={editSaving}>
+                  {editSaving ? 'Saving changes…' : 'Save Changes'}
+                </button>
+              </div>
+            </form>
+          </section>
+        </div>
+      )}
     </div>
   )
 }

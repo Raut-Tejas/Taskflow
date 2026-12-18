@@ -1,4 +1,4 @@
-import { Check, Clock3, Trash2 } from 'lucide-react'
+import { Check, Clock3, Pencil, Trash2 } from 'lucide-react'
 
 function formatDueDate(date) {
   if (!date) return null
@@ -7,7 +7,7 @@ function formatDueDate(date) {
   return new Intl.DateTimeFormat(undefined, { month: 'short', day: 'numeric' }).format(parsed)
 }
 
-function TaskCard({ task, onToggle, onDelete }) {
+function TaskCard({ task, onToggle, onEdit, onDelete }) {
   const completed = task.status === 'completed'
   const dueDate = formatDueDate(task.dueDate)
 
@@ -35,6 +35,14 @@ function TaskCard({ task, onToggle, onDelete }) {
         </div>
       </div>
       <div className="task-actions">
+        <button
+          className="task-action-button"
+          onClick={() => onEdit(task)}
+          aria-label={`Edit ${task.title}`}
+          title="Edit task"
+        >
+          <Pencil size={16} />
+        </button>
         <button
           className="task-action-button delete-action"
           onClick={() => onDelete(task)}
